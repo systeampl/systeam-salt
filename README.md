@@ -1,6 +1,6 @@
 # Syschecks (SysTeam) — Salt Modules
 
-SaltStack execution and state modules for managing SysTeam Healthchecks resources.
+SaltStack execution and state modules for managing Syschecks (SysTeam) monitoring resources.
 
 > **Parity note:** the check module now mirrors the full `CheckCreate` contract —
 > all 11 check types (`heartbeat`, `uptime`, `icmp`, `tcp`, `udp`, `dns`, `ftp`,
