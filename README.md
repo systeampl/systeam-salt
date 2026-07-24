@@ -1,4 +1,4 @@
-# SysTeam Monitoring - Salt Modules
+# Syschecks (SysTeam) — Salt Modules
 
 SaltStack execution and state modules for managing SysTeam Healthchecks resources.
 
@@ -8,8 +8,7 @@ SaltStack execution and state modules for managing SysTeam Healthchecks resource
 > auth/headers/body/content-match/form-login, DNS-advanced, FTP creds, database,
 > full mail SMTP/IMAP/POP3, `runbook_url`, list/JSON fields, and write-only
 > secrets (kept out of drift detection). `maintenance_window` carries
-> `organization_id` + `recurrence_pattern`. Authoritative contract:
-> [`docs/integrations/CHECK_CONTRACT.md`](../docs/integrations/CHECK_CONTRACT.md).
+> `organization_id` + `recurrence_pattern`.
 
 ## Installation
 
@@ -29,9 +28,8 @@ Add the repository as a GitFS remote in your Salt master config:
 
 ```yaml
 gitfs_remotes:
-  - git@github.com:pawel-cygal/healtchecks.git:
+  - https://github.com/systeampl/systeam-salt.git:
     - mountpoint: salt://
-    - root: salt-modules
 ```
 
 ## Configuration
@@ -40,7 +38,7 @@ Set credentials in pillar:
 
 ```yaml
 systeam:
-  api_url: https://healthchecks.example.com
+  api_url: https://syschecks.com
   api_token: pat_xxxxx
 ```
 
@@ -59,6 +57,13 @@ Or via environment variables `SYSTEAM_API_URL` and `SYSTEAM_API_TOKEN`.
 | Maintenance Window | `maintenance_window_present`, `maintenance_window_absent` | `maintenance_window_get`, `maintenance_window_list`, `maintenance_window_create`, `maintenance_window_update`, `maintenance_window_delete` |
 | On-Call Schedule | `oncall_schedule_present`, `oncall_schedule_absent` | `oncall_schedule_get`, `oncall_schedule_list`, `oncall_schedule_create`, `oncall_schedule_update`, `oncall_schedule_delete` |
 | Check SLO | `check_slo_present`, `check_slo_absent` | `check_slo_get`, `check_slo_create`, `check_slo_update`, `check_slo_delete` |
+| Team | `team_present`, `team_absent` | `team_get`, `team_list`, `team_create`, `team_update`, `team_delete` |
+| Service | `service_present`, `service_absent` | `service_get`, `service_list`, `service_create`, `service_update`, `service_delete` |
+| Integration Key | `integration_key_present`, `integration_key_absent` | `integration_key_list`, `integration_key_create`, `integration_key_delete` |
+| Playbook | `playbook_present`, `playbook_absent` | `playbook_get`, `playbook_list`, `playbook_create`, `playbook_update`, `playbook_delete` |
+| Lifecycle Watch | `lifecycle_watch_present`, `lifecycle_watch_absent` | `lifecycle_watch_list`, `lifecycle_watch_upsert`, `lifecycle_watch_delete` |
+| Contact Method | `contact_method_present`, `contact_method_absent` | `contact_method_list`, `contact_method_create`, `contact_method_update`, `contact_method_delete` |
+| Agent Registration Token | - | `agent_registration_token_create` |
 
 ## Usage
 
