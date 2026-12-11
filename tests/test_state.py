@@ -383,7 +383,7 @@ class TestEscalationPolicyPresent:
 class TestStatusPagePresent:
     def test_creates(self, monkeypatch):
         salt_fns = {
-            "systeam_monitoring.status_page_list": lambda: [],
+            "systeam_monitoring.status_page_list": lambda organization_id=None: [],
             "systeam_monitoring.status_page_create": lambda n, s, **kw: {
                 "id": 3, "name": n, "slug": s
             },
