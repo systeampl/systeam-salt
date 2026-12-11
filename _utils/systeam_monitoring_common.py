@@ -99,7 +99,7 @@ STATUS_PAGE_FIELDS = (
     "logo_url", "accent_color", "theme", "show_inbound_incidents",
     "inbound_min_severity", "check_ids", "organization_id", "is_active",
 )
-STATUS_PAGE_COMPARE_FIELDS = tuple(f for f in STATUS_PAGE_FIELDS if f != "organization_id")
+STATUS_PAGE_COMPARE_FIELDS = STATUS_PAGE_FIELDS
 
 MAINTENANCE_FIELDS = (
     "name", "description", "start_time", "end_time", "timezone",

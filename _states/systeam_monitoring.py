@@ -275,11 +275,11 @@ def escalation_policy_absent(name, organization_id):
 # Status Page
 # ---------------------------------------------------------------------------
 
-def status_page_present(name, slug, check_ids, organization_id, description=None,
+def status_page_present(name, slug, check_ids, organization_id=None, description=None,
                         is_public=True, custom_domain=None, logo_url=None,
                         accent_color=None, theme=None, show_inbound_incidents=None,
-                        inbound_min_severity=None, is_active=True):
-    """Ensure a status page exists with the given configuration."""
+                        inbound_min_severity=None, is_active=True, page_id=None):
+    """Ensure a status page exists with the given configuration (pass page_id to move across orgs)."""
     create_kwargs = {
         "slug": slug, "check_ids": check_ids, "organization_id": organization_id,
         "description": description, "is_public": is_public, "custom_domain": custom_domain,
@@ -288,25 +288,42 @@ def status_page_present(name, slug, check_ids, organization_id, description=None
         "inbound_min_severity": inbound_min_severity, "is_active": is_active,
     }
 
+    def list_fn():
+        if page_id is not None:
+            try:
+                item = __salt__["systeam_monitoring.status_page_get"](page_id)  # noqa: F821
+                return [item] if item else []
+            except Exception:
+                return []
+        if organization_id is not None:
+            return __salt__["systeam_monitoring.status_page_list"](organization_id=organization_id)  # noqa: F821
+        return __salt__["systeam_monitoring.status_page_list"]()  # noqa: F821
+
     def create_fn(**kwargs):
         n = kwargs.pop("name", name)
         s = kwargs.pop("slug")
         return __salt__["systeam_monitoring.status_page_create"](n, s, **kwargs)  # noqa: F821
 
-    def update_fn(page_id, **kwargs):
-        kwargs["organization_id"] = organization_id
-        return __salt__["systeam_monitoring.status_page_update"](page_id, **kwargs)  # noqa: F821
+    def update_fn(pid, **kwargs):
+        if organization_id is not None:
+            kwargs["organization_id"] = organization_id
+        return __salt__["systeam_monitoring.status_page_update"](pid, **kwargs)  # noqa: F821
 
     return _generic_present(
-        name, "Status page",
-        lambda: __salt__["systeam_monitoring.status_page_list"](organization_id=organization_id),  # noqa: F821
-        create_fn, update_fn, create_kwargs, _STATUS_PAGE_COMPARE_FIELDS,
+        name, "Status page", list_fn, create_fn, update_fn,
+        create_kwargs, _STATUS_PAGE_COMPARE_FIELDS,
     )
 
 
-def status_page_absent(name, organization_id=None):
+def status_page_absent(name, organization_id=None, page_id=None):
     """Ensure a status page does not exist."""
     def list_fn():
+        if page_id is not None:
+            try:
+                item = __salt__["systeam_monitoring.status_page_get"](page_id)  # noqa: F821
+                return [item] if item else []
+            except Exception:
+                return []
         if organization_id is not None:
             return __salt__["systeam_monitoring.status_page_list"](organization_id=organization_id)  # noqa: F821
         return __salt__["systeam_monitoring.status_page_list"]()  # noqa: F821
@@ -559,7 +576,7 @@ def _active_keys(org_id):
     return [k for k in (keys or []) if k.get("is_active", True)]
 
 
-def integration_key_present(name, organization_id, escalation_policy_id,
+def integration_key_present(name, organization_id, escalation_policy_id=None,
                             grouping_type=None, grouping_window_seconds=None,
                             alert_timeout_seconds=None):
     """Ensure an active integration key exists; updates alert_timeout_seconds in place via PATCH."""
@@ -573,6 +590,8 @@ def integration_key_present(name, organization_id, escalation_policy_id,
             return _result(name, True, f"Integration key '{name}' updated", changes={"old": existing, "new": result})
         return _result(name, True, f"Integration key '{name}' is up to date")
 
+    if escalation_policy_id is None:
+        return _result(name, False, "escalation_policy_id is required when creating a new integration key")
     if __opts__["test"]:  # noqa: F821
         return _result(name, None, f"Integration key '{name}' would be created")
     create_kwargs = {"grouping_type": grouping_type, "grouping_window_seconds": grouping_window_seconds}

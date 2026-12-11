@@ -206,7 +206,7 @@ def test_integration_key_patch_and_secret_redaction_in_changes(monkeypatch):
     assert ret["changes"]["new"]["key"] == "<redacted>"
     assert "secret_raw_token_never_leak" not in json.dumps(ret)
 
-    # Update alert_timeout_seconds calls integration_key_update (PATCH) in place
+    # Update alert_timeout_seconds works WITHOUT passing create-only escalation_policy_id
     patch_calls = []
     monkeypatch.setattr(state_mod, "__salt__", {
         "systeam_monitoring.integration_key_list": lambda org: [{**created_key, "key": None}],
@@ -214,10 +214,18 @@ def test_integration_key_patch_and_secret_redaction_in_changes(monkeypatch):
             patch_calls.append((org, kid, timeout)) or {**created_key, "key": None, "alert_timeout_seconds": timeout}
         ),
     }, raising=False)
-    ret = state_mod.integration_key_present("ik", 1, 10, alert_timeout_seconds=1800)
+    ret = state_mod.integration_key_present("ik", 1, alert_timeout_seconds=1800)
     assert ret["result"] is True
     assert patch_calls == [(1, 44, 1800)]
     assert ret["changes"]["new"]["alert_timeout_seconds"] == 1800
+
+    # Creating a missing key without escalation_policy_id fails cleanly
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.integration_key_list": lambda org: [],
+    }, raising=False)
+    ret = state_mod.integration_key_present("new-ik", 1, alert_timeout_seconds=1800)
+    assert ret["result"] is False
+    assert "escalation_policy_id" in ret["comment"]
 
 
 def test_notification_channel_masked_secret_idempotency_and_redaction(monkeypatch):
@@ -294,3 +302,49 @@ def test_oncall_schedule_utc_instant_and_status_page_org_id(monkeypatch):
     assert seen["organization_id"] == 93
     assert seen["theme"] == "dark"
     assert ret["result"] is True
+
+    # Moving an existing page to a new organization_id via page_id detects drift and calls PUT
+    existing_sp = {
+        "id": 1, "name": "Org Status", "slug": "org-status", "check_ids": [1],
+        "organization_id": 93, "is_public": True, "is_active": True,
+        "theme": "dark", "accent_color": "#2563eb",
+        "show_inbound_incidents": True, "inbound_min_severity": "error",
+    }
+    put_calls = []
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.status_page_get": lambda pid: existing_sp,
+        "systeam_monitoring.status_page_update": lambda pid, **kw: (
+            put_calls.append((pid, kw)) or {**existing_sp, **kw}
+        ),
+    }, raising=False)
+    ret = state_mod.status_page_present(
+        "Org Status", "org-status", [1], organization_id=94, page_id=1,
+        theme="dark", accent_color="#2563eb",
+        show_inbound_incidents=True, inbound_min_severity="error",
+    )
+    assert ret["result"] is True
+    assert ret["changes"]
+    assert put_calls == [(1, {"organization_id": 94})]
+
+    # Personal (organization-less) status page: create, list without org filter, and delete without org_id
+    personal_calls = []
+    personal_page = {"id": 5, "name": "Personal", "slug": "personal", "check_ids": [1], "organization_id": None}
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.status_page_list": lambda: personal_calls.append("list_unfiltered") or [],
+        "systeam_monitoring.status_page_create": lambda n, s, **kw: personal_calls.append(("create", kw)) or personal_page,
+    }, raising=False)
+    ret = state_mod.status_page_present("Personal", "personal", [1])
+    assert ret["result"] is True
+    assert "list_unfiltered" in personal_calls
+    create_kw = dict(personal_calls[1][1])
+    assert create_kw["organization_id"] is None
+    assert create_kw["check_ids"] == [1]
+
+    deleted_ids = []
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.status_page_list": lambda: [personal_page],
+        "systeam_monitoring.status_page_delete": lambda pid: deleted_ids.append(pid),
+    }, raising=False)
+    ret = state_mod.status_page_absent("Personal")
+    assert ret["result"] is True
+    assert deleted_ids == [5]
