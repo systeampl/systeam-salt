@@ -275,63 +275,71 @@ def escalation_policy_absent(name, organization_id):
 # Status Page
 # ---------------------------------------------------------------------------
 
+def _is_not_found_error(exc):
+    is_nf = getattr(exc, "is_not_found", None)
+    if callable(is_nf):
+        return bool(is_nf())
+    return getattr(exc, "status_code", None) == 404
+
+
+def _lookup_status_page(name, organization_id=None, page_id=None):
+    """Look up a status page by authoritative page_id (404 -> None, other errors re-raised) or by name."""
+    if page_id is not None:
+        try:
+            return __salt__["systeam_monitoring.status_page_get"](page_id)  # noqa: F821
+        except Exception as exc:
+            if _is_not_found_error(exc):
+                return None
+            raise
+    if organization_id is not None:
+        items = __salt__["systeam_monitoring.status_page_list"](organization_id=organization_id)  # noqa: F821
+    else:
+        items = __salt__["systeam_monitoring.status_page_list"]()  # noqa: F821
+    return _find_by_name(items, name)
+
+
 def status_page_present(name, slug, check_ids, organization_id=None, description=None,
                         is_public=True, custom_domain=None, logo_url=None,
                         accent_color=None, theme=None, show_inbound_incidents=None,
                         inbound_min_severity=None, is_active=True, page_id=None):
-    """Ensure a status page exists with the given configuration (pass page_id to move across orgs)."""
-    create_kwargs = {
-        "slug": slug, "check_ids": check_ids, "organization_id": organization_id,
+    """Ensure a status page exists with the given configuration (pass page_id to move/rename authoritatively)."""
+    existing = _lookup_status_page(name, organization_id=organization_id, page_id=page_id)
+    desired = {
+        "name": name, "slug": slug, "check_ids": check_ids, "organization_id": organization_id,
         "description": description, "is_public": is_public, "custom_domain": custom_domain,
         "logo_url": logo_url, "accent_color": accent_color, "theme": theme,
         "show_inbound_incidents": show_inbound_incidents,
         "inbound_min_severity": inbound_min_severity, "is_active": is_active,
     }
 
-    def list_fn():
-        if page_id is not None:
-            try:
-                item = __salt__["systeam_monitoring.status_page_get"](page_id)  # noqa: F821
-                return [item] if item else []
-            except Exception:
-                return []
-        if organization_id is not None:
-            return __salt__["systeam_monitoring.status_page_list"](organization_id=organization_id)  # noqa: F821
-        return __salt__["systeam_monitoring.status_page_list"]()  # noqa: F821
+    if existing is None:
+        if __opts__["test"]:  # noqa: F821
+            return _result(name, None, f"Status page '{name}' would be created")
+        create_args = {k: v for k, v in desired.items() if k not in ("name", "slug")}
+        result = __salt__["systeam_monitoring.status_page_create"](name, slug, **create_args)  # noqa: F821
+        return _result(name, True, f"Status page '{name}' created", changes={"old": None, "new": result})
 
-    def create_fn(**kwargs):
-        n = kwargs.pop("name", name)
-        s = kwargs.pop("slug")
-        return __salt__["systeam_monitoring.status_page_create"](n, s, **kwargs)  # noqa: F821
+    if not _has_changes(existing, desired, _STATUS_PAGE_COMPARE_FIELDS):
+        return _result(name, True, f"Status page '{name}' is up to date")
+    if __opts__["test"]:  # noqa: F821
+        return _result(name, None, f"Status page '{name}' would be updated")
 
-    def update_fn(pid, **kwargs):
-        if organization_id is not None:
-            kwargs["organization_id"] = organization_id
-        return __salt__["systeam_monitoring.status_page_update"](pid, **kwargs)  # noqa: F821
-
-    return _generic_present(
-        name, "Status page", list_fn, create_fn, update_fn,
-        create_kwargs, _STATUS_PAGE_COMPARE_FIELDS,
-    )
+    update_kwargs = _build_update_kwargs(existing, desired, _STATUS_PAGE_COMPARE_FIELDS)
+    if organization_id is not None:
+        update_kwargs["organization_id"] = organization_id
+    result = __salt__["systeam_monitoring.status_page_update"](existing["id"], **update_kwargs)  # noqa: F821
+    return _result(name, True, f"Status page '{name}' updated", changes={"old": existing, "new": result})
 
 
 def status_page_absent(name, organization_id=None, page_id=None):
-    """Ensure a status page does not exist."""
-    def list_fn():
-        if page_id is not None:
-            try:
-                item = __salt__["systeam_monitoring.status_page_get"](page_id)  # noqa: F821
-                return [item] if item else []
-            except Exception:
-                return []
-        if organization_id is not None:
-            return __salt__["systeam_monitoring.status_page_list"](organization_id=organization_id)  # noqa: F821
-        return __salt__["systeam_monitoring.status_page_list"]()  # noqa: F821
-
-    return _generic_absent(
-        name, "Status page", list_fn,
-        lambda pid: __salt__["systeam_monitoring.status_page_delete"](pid),  # noqa: F821
-    )
+    """Ensure a status page does not exist (pass page_id for authoritative ID deletion)."""
+    existing = _lookup_status_page(name, organization_id=organization_id, page_id=page_id)
+    if existing is None:
+        return _result(name, True, f"Status page '{name}' is already absent")
+    if __opts__["test"]:  # noqa: F821
+        return _result(name, None, f"Status page '{name}' would be deleted")
+    __salt__["systeam_monitoring.status_page_delete"](existing["id"])  # noqa: F821
+    return _result(name, True, f"Status page '{name}' deleted", changes={"old": existing, "new": None})
 
 
 # ---------------------------------------------------------------------------

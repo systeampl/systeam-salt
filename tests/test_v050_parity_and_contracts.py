@@ -303,9 +303,9 @@ def test_oncall_schedule_utc_instant_and_status_page_org_id(monkeypatch):
     assert seen["theme"] == "dark"
     assert ret["result"] is True
 
-    # Moving an existing page to a new organization_id via page_id detects drift and calls PUT
+    # Moving AND renaming an existing page via authoritative page_id MUST update (never duplicate)
     existing_sp = {
-        "id": 1, "name": "Org Status", "slug": "org-status", "check_ids": [1],
+        "id": 1, "name": "Old Status Name", "slug": "org-status", "check_ids": [1],
         "organization_id": 93, "is_public": True, "is_active": True,
         "theme": "dark", "accent_color": "#2563eb",
         "show_inbound_incidents": True, "inbound_min_severity": "error",
@@ -318,13 +318,46 @@ def test_oncall_schedule_utc_instant_and_status_page_org_id(monkeypatch):
         ),
     }, raising=False)
     ret = state_mod.status_page_present(
-        "Org Status", "org-status", [1], organization_id=94, page_id=1,
+        "Renamed Status", "org-status", [1], organization_id=94, page_id=1,
         theme="dark", accent_color="#2563eb",
         show_inbound_incidents=True, inbound_min_severity="error",
     )
     assert ret["result"] is True
     assert ret["changes"]
-    assert put_calls == [(1, {"organization_id": 94})]
+    assert put_calls == [(1, {"name": "Renamed Status", "organization_id": 94})]
+
+    # Deleting via authoritative page_id MUST delete even when stored name differs
+    deleted_by_id = []
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.status_page_get": lambda pid: existing_sp,
+        "systeam_monitoring.status_page_delete": lambda pid: deleted_by_id.append(pid),
+    }, raising=False)
+    ret = state_mod.status_page_absent("Different Name", page_id=1)
+    assert ret["result"] is True
+    assert deleted_by_id == [1]
+
+    # Non-404 errors on page_id lookup MUST propagate (never swallowed as missing)
+    def _boom_500(pid):
+        raise common.APIError(500, "internal error")
+
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.status_page_get": _boom_500,
+    }, raising=False)
+    with pytest.raises(common.APIError, match="500"):
+        state_mod.status_page_present("Any", "any", [1], organization_id=93, page_id=1)
+    with pytest.raises(common.APIError, match="500"):
+        state_mod.status_page_absent("Any", page_id=1)
+
+    # Real 404 on page_id lookup IS treated as absent
+    def _not_found(pid):
+        raise common.APIError(404, "not found")
+
+    monkeypatch.setattr(state_mod, "__salt__", {
+        "systeam_monitoring.status_page_get": _not_found,
+    }, raising=False)
+    ret = state_mod.status_page_absent("Any", page_id=999)
+    assert ret["result"] is True
+    assert ret["changes"] == {}
 
     # Personal (organization-less) status page: create, list without org filter, and delete without org_id
     personal_calls = []
