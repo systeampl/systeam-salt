@@ -1,0 +1,315 @@
+{
+  "backend_source_sha": "092977b31a4501727e6a0468b49be86a3de856b4",
+  "curated_sha256": "23378ac9c04f8eb9bdc664a21b3e1895aa75919660165f460d9b219628104c7a",
+  "resources": {
+    "systeam_check": {
+      "openapi_schemas": [
+        "CheckCreate",
+        "CheckUpdate"
+      ],
+      "write_fields": [
+        "alert_after_failures",
+        "api_scenario_secrets",
+        "api_scenario_steps",
+        "assigned_agent_id",
+        "assigned_agent_ids",
+        "auth_bearer_token",
+        "auth_method",
+        "auth_password",
+        "auth_username",
+        "bot_ua_comparison_enabled",
+        "bot_ua_interval",
+        "check_source_critical",
+        "content_change_enabled",
+        "content_change_severity",
+        "content_ignore_patterns",
+        "content_match_attribute",
+        "content_match_case_sensitive",
+        "content_match_enabled",
+        "content_match_extract",
+        "content_match_selector",
+        "content_match_text",
+        "content_match_type",
+        "cron_expression",
+        "cron_timezone",
+        "db_expected_result",
+        "db_host",
+        "db_name",
+        "db_password",
+        "db_port",
+        "db_query",
+        "db_ssl_enabled",
+        "db_type",
+        "db_username",
+        "description",
+        "dns_change_alert_channel_ids",
+        "dns_change_detection_enabled",
+        "dns_dkim_selector",
+        "dns_dnssec_enabled",
+        "dns_expected_ips",
+        "dns_expected_value",
+        "dns_hijack_alert_channel_ids",
+        "dns_hijack_alert_enabled",
+        "dns_multi_record_enabled",
+        "dns_record_type",
+        "dns_records_config",
+        "dns_server",
+        "dns_soa_alert_on_change",
+        "dns_txt_monitoring_enabled",
+        "escalation_policy_id",
+        "expected_status_codes",
+        "flap_detection_enabled",
+        "flap_threshold",
+        "flap_window_minutes",
+        "ftp_passive",
+        "ftp_password",
+        "ftp_path",
+        "ftp_protocol",
+        "ftp_username",
+        "geo_content_consistency_enabled",
+        "geo_excluded_locations",
+        "geo_monitoring_enabled",
+        "grace_period",
+        "host",
+        "http_body",
+        "http_body_type",
+        "http_follow_redirects",
+        "http_form_check_after_login_url",
+        "http_form_login_data",
+        "http_form_login_enabled",
+        "http_form_login_success_text",
+        "http_form_login_url",
+        "http_headers",
+        "http_method",
+        "interval",
+        "is_active",
+        "mail_blacklist_servers",
+        "mail_check_blacklist",
+        "mail_check_dkim",
+        "mail_check_dmarc",
+        "mail_check_ptr",
+        "mail_check_spf",
+        "mail_dkim_selectors",
+        "mail_domain",
+        "mail_imap_enabled",
+        "mail_imap_port",
+        "mail_imap_ssl",
+        "mail_pop3_enabled",
+        "mail_pop3_port",
+        "mail_pop3_ssl",
+        "mail_smtp_enabled",
+        "mail_smtp_open_relay",
+        "mail_smtp_port",
+        "mail_smtp_starttls",
+        "name",
+        "oidc_config",
+        "owner_user_id",
+        "pagespeed_budget_load_ms",
+        "pagespeed_budget_score",
+        "pagespeed_budget_size_kb",
+        "pagespeed_enabled",
+        "pagespeed_excluded_locations",
+        "pagespeed_interval",
+        "ping_count",
+        "port",
+        "project_id",
+        "response_assertions",
+        "runbook_url",
+        "schedule_type",
+        "ssl_verify",
+        "timeout",
+        "traceroute_on_timeout",
+        "type",
+        "url"
+      ]
+    },
+    "systeam_check_slo": {
+      "openapi_schemas": [
+        "SLOCreate",
+        "SLOUpdate"
+      ],
+      "write_fields": [
+        "budget_warn_pct",
+        "burn_rate_alert_enabled",
+        "burn_rate_threshold",
+        "burn_rate_window_minutes",
+        "is_active",
+        "latency_threshold_ms",
+        "notify_on_budget_exhausted",
+        "notify_on_budget_warn",
+        "sli_type",
+        "target_percentage",
+        "window_days"
+      ]
+    },
+    "systeam_contact_method": {
+      "openapi_schemas": [
+        "ContactMethodCreate"
+      ],
+      "write_fields": [
+        "kind",
+        "label",
+        "value"
+      ]
+    },
+    "systeam_escalation_policy": {
+      "openapi_schemas": [
+        "EscalationPolicyCreate",
+        "EscalationPolicyUpdate"
+      ],
+      "write_fields": [
+        "is_active",
+        "name",
+        "reminder_interval_minutes",
+        "steps"
+      ]
+    },
+    "systeam_integration_key": {
+      "openapi_schemas": [
+        "IntegrationKeyCreate",
+        "IntegrationKeyUpdate"
+      ],
+      "write_fields": [
+        "alert_timeout_seconds",
+        "escalation_policy_id",
+        "grouping_type",
+        "grouping_window_seconds",
+        "name"
+      ]
+    },
+    "systeam_lifecycle_watch": {
+      "openapi_schemas": [],
+      "write_fields": []
+    },
+    "systeam_maintenance_window": {
+      "openapi_schemas": [
+        "MaintenanceWindowCreate",
+        "MaintenanceWindowUpdate"
+      ],
+      "write_fields": [
+        "check_ids",
+        "description",
+        "end_time",
+        "is_active",
+        "is_recurring",
+        "name",
+        "notify_before_minutes",
+        "organization_id",
+        "project_ids",
+        "recurrence_pattern",
+        "show_on_status_page",
+        "start_time",
+        "timezone"
+      ]
+    },
+    "systeam_notification_channel": {
+      "openapi_schemas": [
+        "NotificationChannelCreate",
+        "NotificationChannelUpdate"
+      ],
+      "write_fields": [
+        "channel_type",
+        "config",
+        "is_active",
+        "name",
+        "organization_id"
+      ]
+    },
+    "systeam_oncall_schedule": {
+      "openapi_schemas": [
+        "ScheduleCreate",
+        "ScheduleUpdate"
+      ],
+      "write_fields": [
+        "is_active",
+        "name",
+        "participants",
+        "rotation_end",
+        "rotation_length",
+        "rotation_start",
+        "rotation_type",
+        "rotation_unit",
+        "timezone"
+      ]
+    },
+    "systeam_playbook": {
+      "openapi_schemas": [
+        "PlaybookCreate",
+        "PlaybookUpdate"
+      ],
+      "write_fields": [
+        "description",
+        "is_active",
+        "name",
+        "service_id",
+        "steps",
+        "suppress_default_notifications",
+        "trigger_conditions",
+        "trigger_type"
+      ]
+    },
+    "systeam_project": {
+      "openapi_schemas": [
+        "ProjectCreate",
+        "ProjectUpdate"
+      ],
+      "write_fields": [
+        "access_control_enabled",
+        "description",
+        "name"
+      ]
+    },
+    "systeam_service": {
+      "openapi_schemas": [
+        "ServiceCreate",
+        "ServiceUpdate"
+      ],
+      "write_fields": [
+        "description",
+        "docs_url",
+        "escalation_policy_id",
+        "is_active",
+        "metadata_json",
+        "name",
+        "notification_channel_ids",
+        "owner_team_id",
+        "repo_url",
+        "slack_channel",
+        "tier"
+      ]
+    },
+    "systeam_status_page": {
+      "openapi_schemas": [
+        "StatusPageCreate",
+        "StatusPageUpdate"
+      ],
+      "write_fields": [
+        "accent_color",
+        "check_ids",
+        "custom_domain",
+        "description",
+        "inbound_min_severity",
+        "is_active",
+        "is_public",
+        "logo_url",
+        "name",
+        "organization_id",
+        "show_inbound_incidents",
+        "slug",
+        "theme"
+      ]
+    },
+    "systeam_team": {
+      "openapi_schemas": [
+        "TeamCreate",
+        "TeamUpdate"
+      ],
+      "write_fields": [
+        "description",
+        "name",
+        "slug"
+      ]
+    }
+  },
+  "schema_version": 1
+}
