@@ -206,7 +206,7 @@ def check_get(check_id):
 
 def check_list(project_id=None):
     """List checks, optionally filtered by project_id."""
-    path = "/api/checks"
+    path = "/api/checks/"
     if project_id is not None:
         path += f"?project_id={project_id}"
     _status, data = _get_client().get(path)
@@ -220,7 +220,7 @@ def check_create(name, type, project_id, **kwargs):
     params.update(kwargs)
     create_payload = _build_payload(params, _CHECK_CREATE_FIELDS)
     post_create_patch = _build_payload(params, _CHECK_UPDATE_ONLY_FIELDS)
-    _status, created = client.post("/api/checks", create_payload)
+    _status, created = client.post("/api/checks/", create_payload)
     if post_create_patch and _has_differences(created, post_create_patch, _CHECK_UPDATE_ONLY_FIELDS):
         try:
             _status, created = client.put(f"/api/checks/{created['id']}", post_create_patch)
@@ -270,7 +270,7 @@ def notification_channel_get(channel_id):
 
 def notification_channel_list(organization_id=None):
     """List notification channels, optionally filtered by organization_id."""
-    path = "/api/notification-channels"
+    path = "/api/notification-channels/"
     if organization_id is not None:
         path += f"?organization_id={organization_id}"
     _status, data = _get_client().get(path)
@@ -289,7 +289,7 @@ def notification_channel_create(name, channel_type, config, organization_id, is_
         },
         _CHANNEL_FIELDS,
     )
-    _status, data = _get_client().post("/api/notification-channels", payload)
+    _status, data = _get_client().post("/api/notification-channels/", payload)
     return data
 
 
@@ -362,7 +362,7 @@ def status_page_get(page_id):
 
 def status_page_list(organization_id=None):
     """List status pages, optionally filtered by organization_id."""
-    path = "/api/status-pages"
+    path = "/api/status-pages/"
     if organization_id is not None:
         path += f"?organization_id={organization_id}"
     _status, data = _get_client().get(path)
@@ -374,7 +374,7 @@ def status_page_create(name, slug, **kwargs):
     params = {"name": name, "slug": slug}
     params.update(kwargs)
     payload = _build_payload(params, _STATUS_PAGE_FIELDS)
-    _status, data = _get_client().post("/api/status-pages", payload)
+    _status, data = _get_client().post("/api/status-pages/", payload)
     return data
 
 
@@ -403,7 +403,7 @@ def maintenance_window_get(window_id):
 
 def maintenance_window_list():
     """List all maintenance windows."""
-    _status, data = _get_client().get("/api/maintenance")
+    _status, data = _get_client().get("/api/maintenance/")
     return data
 
 
@@ -412,7 +412,7 @@ def maintenance_window_create(name, start_time, end_time, **kwargs):
     params = {"name": name, "start_time": start_time, "end_time": end_time}
     params.update(kwargs)
     payload = _build_payload(params, _MAINTENANCE_FIELDS)
-    _status, data = _get_client().post("/api/maintenance", payload)
+    _status, data = _get_client().post("/api/maintenance/", payload)
     return data
 
 
