@@ -2,10 +2,16 @@
 
 All notable changes to `systeampl/systeam-salt` are documented in this file.
 
-## [0.5.1] - unreleased
+## [0.5.2] - 2026-12-12
+
+### Added
+- `status_page_present` now accepts `check_names` (in addition to `check_ids`, or merged and deduplicated with `check_ids` in order). Names are resolved via paginated `check_list(org_id=organization_id, limit=500, offset=...)`; ambiguous names always fail closed, and missing names fail closed in normal runs (returning `result=None` in `test=True` dry-run mode).
+- `check_list` execution function now supports optional `org_id`, `limit`, and `offset` query parameters (backwards-compatible with `project_id`).
+
+## [0.5.1] - 2026-12-12
 
 ### Fixed
-- Create and list calls for checks, notification channels, status pages and maintenance windows use the trailing-slash collection paths (`/api/<name>/`). Without the slash the backend answers 307, which is not followed for POST, so `check_create` and the other create calls failed with `API error 307: Temporary Redirect`.
+- Create and list calls for checks, notification channels, status pages and maintenance windows use the canonical trailing-slash collection paths (`/api/<name>/`), avoiding unnecessary 307 redirects on create/list calls.
 
 ## [0.5.0] - 2026-12-11
 

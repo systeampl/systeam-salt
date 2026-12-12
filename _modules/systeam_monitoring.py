@@ -18,6 +18,7 @@ import json
 import os
 import sys
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, build_opener
 
 _UTILS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "_utils"))
@@ -204,11 +205,20 @@ def check_get(check_id):
     return data
 
 
-def check_list(project_id=None):
-    """List checks, optionally filtered by project_id."""
+def check_list(project_id=None, org_id=None, limit=None, offset=None):
+    """List checks, optionally filtered by project_id/org_id and paginated."""
     path = "/api/checks/"
+    params = []
     if project_id is not None:
-        path += f"?project_id={project_id}"
+        params.append(("project_id", project_id))
+    if org_id is not None:
+        params.append(("org_id", org_id))
+    if limit is not None:
+        params.append(("limit", limit))
+    if offset is not None:
+        params.append(("offset", offset))
+    if params:
+        path += "?" + urlencode(params)
     _status, data = _get_client().get(path)
     return data
 

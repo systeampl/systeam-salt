@@ -290,6 +290,14 @@ class TestCheck(unittest.TestCase):
         client.get.assert_called_once_with("/api/checks/")
 
     @patch.object(mod, "_get_client")
+    def test_list_with_org_and_pagination(self, mock_gc):
+        client = MagicMock()
+        client.get.return_value = (200, [{"id": 100}])
+        mock_gc.return_value = client
+        mod.check_list(org_id=93, limit=500, offset=500)
+        client.get.assert_called_once_with("/api/checks/?org_id=93&limit=500&offset=500")
+
+    @patch.object(mod, "_get_client")
     def test_update(self, mock_gc):
         client = MagicMock()
         client.put.return_value = (200, {"id": 100, "interval": 30})

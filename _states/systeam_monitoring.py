@@ -298,14 +298,103 @@ def _lookup_status_page(name, organization_id=None, page_id=None):
     return _find_by_name(items, name)
 
 
-def status_page_present(name, slug, check_ids, organization_id=None, description=None,
+def _resolve_status_page_check_ids(check_ids, check_names, organization_id=None):
+    """Validate check_ids and resolve optional check_names into an ordered, deduplicated list of IDs.
+
+    Returns ``(resolved_ids, unresolved_names, error_msg)``.
+    """
+    if check_ids is not None:
+        if not isinstance(check_ids, (list, tuple)) or any(
+            isinstance(cid, bool) or not isinstance(cid, int) for cid in check_ids
+        ):
+            return None, [], "check_ids must be a list of integer check IDs"
+    if check_names is not None:
+        if not isinstance(check_names, (list, tuple)) or any(
+            not isinstance(cname, str) or not cname.strip() for cname in check_names
+        ):
+            return None, [], "check_names must be a list of non-empty check name strings"
+    if check_ids is None and check_names is None:
+        return None, [], None
+
+    merged = []
+    seen = set()
+    for cid in (check_ids or ()):
+        if cid not in seen:
+            seen.add(cid)
+            merged.append(cid)
+
+    unresolved = []
+    if check_names:
+        page_size = 500
+        offset = 0
+        checks = []
+        while True:
+            list_kwargs = {"limit": page_size, "offset": offset}
+            if organization_id is not None:
+                list_kwargs["org_id"] = organization_id
+            page = __salt__["systeam_monitoring.check_list"](**list_kwargs) or []  # noqa: F821
+            checks.extend(page)
+            if len(page) < page_size:
+                break
+            offset += page_size
+
+        if organization_id is not None:
+            checks = [
+                c for c in checks
+                if c.get("organization_id") is None or c.get("organization_id") == organization_id
+            ]
+
+        for cname in check_names:
+            matches = [c for c in checks if c.get("name") == cname]
+            if len(matches) > 1:
+                matched_ids = sorted(c["id"] for c in matches if "id" in c)
+                hint = (
+                    "specify organization_id or check_ids instead"
+                    if organization_id is None
+                    else "specify check_ids instead"
+                )
+                return None, [], f"Ambiguous check name '{cname}': matched check IDs {matched_ids}; {hint}"
+            if not matches:
+                unresolved.append(cname)
+                continue
+            cid = matches[0]["id"]
+            if cid not in seen:
+                seen.add(cid)
+                merged.append(cid)
+
+    return merged, unresolved, None
+
+
+def status_page_present(name, slug, check_ids=None, organization_id=None, description=None,
                         is_public=True, custom_domain=None, logo_url=None,
                         accent_color=None, theme=None, show_inbound_incidents=None,
-                        inbound_min_severity=None, is_active=True, page_id=None):
-    """Ensure a status page exists with the given configuration (pass page_id to move/rename authoritatively)."""
+                        inbound_min_severity=None, is_active=True, page_id=None,
+                        check_names=None):
+    """Ensure a status page exists with the given configuration.
+
+    Pass ``page_id`` to move/rename authoritatively, and ``check_ids`` and/or
+    ``check_names`` to attach checks by ID or exact name.
+    """
+    resolved_check_ids, unresolved_names, resolve_err = _resolve_status_page_check_ids(
+        check_ids, check_names, organization_id=organization_id,
+    )
+    if resolve_err:
+        return _result(name, False, resolve_err)
+
     existing = _lookup_status_page(name, organization_id=organization_id, page_id=page_id)
+    if unresolved_names:
+        missing_str = ", ".join(unresolved_names)
+        if __opts__["test"]:  # noqa: F821
+            action = "created" if existing is None else "updated"
+            return _result(
+                name,
+                None,
+                f"Status page '{name}' would be {action} (unresolved check names in test mode: {missing_str})",
+            )
+        return _result(name, False, f"Check name(s) not found: {missing_str}")
+
     desired = {
-        "name": name, "slug": slug, "check_ids": check_ids, "organization_id": organization_id,
+        "name": name, "slug": slug, "check_ids": resolved_check_ids, "organization_id": organization_id,
         "description": description, "is_public": is_public, "custom_domain": custom_domain,
         "logo_url": logo_url, "accent_color": accent_color, "theme": theme,
         "show_inbound_incidents": show_inbound_incidents,
