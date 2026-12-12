@@ -237,7 +237,7 @@ class TestCheck(unittest.TestCase):
         client.post.return_value = (201, {"id": 100, "name": "C1", "type": "http"})
         mock_gc.return_value = client
         result = mod.check_create("C1", "http", 5, url="https://example.com")
-        client.post.assert_called_once_with("/api/checks", {
+        client.post.assert_called_once_with("/api/checks/", {
             "name": "C1", "type": "http", "project_id": 5, "url": "https://example.com",
         })
         self.assertEqual(result["id"], 100)
@@ -279,7 +279,7 @@ class TestCheck(unittest.TestCase):
         client.get.return_value = (200, [{"id": 100}])
         mock_gc.return_value = client
         mod.check_list(project_id=5)
-        client.get.assert_called_once_with("/api/checks?project_id=5")
+        client.get.assert_called_once_with("/api/checks/?project_id=5")
 
     @patch.object(mod, "_get_client")
     def test_list_all(self, mock_gc):
@@ -287,7 +287,7 @@ class TestCheck(unittest.TestCase):
         client.get.return_value = (200, [])
         mock_gc.return_value = client
         mod.check_list()
-        client.get.assert_called_once_with("/api/checks")
+        client.get.assert_called_once_with("/api/checks/")
 
     @patch.object(mod, "_get_client")
     def test_update(self, mock_gc):
@@ -320,7 +320,7 @@ class TestNotificationChannel(unittest.TestCase):
         mock_gc.return_value = client
         cfg = {"webhook_url": "https://hooks.slack.com/xxx"}
         result = mod.notification_channel_create("Slack", "slack", cfg, 1)
-        client.post.assert_called_once_with("/api/notification-channels", {
+        client.post.assert_called_once_with("/api/notification-channels/", {
             "name": "Slack", "channel_type": "slack", "config": cfg, "organization_id": 1,
         })
         self.assertEqual(result["id"], 20)
@@ -340,7 +340,7 @@ class TestNotificationChannel(unittest.TestCase):
         client.get.return_value = (200, [{"id": 20}])
         mock_gc.return_value = client
         result = mod.notification_channel_list()
-        client.get.assert_called_once_with("/api/notification-channels")
+        client.get.assert_called_once_with("/api/notification-channels/")
         self.assertEqual(len(result), 1)
 
     @patch.object(mod, "_get_client")
@@ -429,7 +429,7 @@ class TestStatusPage(unittest.TestCase):
         client.post.return_value = (201, {"id": 3, "name": "SP", "slug": "sp"})
         mock_gc.return_value = client
         result = mod.status_page_create("SP", "sp", is_public=True)
-        client.post.assert_called_once_with("/api/status-pages", {
+        client.post.assert_called_once_with("/api/status-pages/", {
             "name": "SP", "slug": "sp", "is_public": True,
         })
         self.assertEqual(result["id"], 3)
@@ -449,7 +449,7 @@ class TestStatusPage(unittest.TestCase):
         client.get.return_value = (200, [{"id": 3}])
         mock_gc.return_value = client
         result = mod.status_page_list()
-        client.get.assert_called_once_with("/api/status-pages")
+        client.get.assert_called_once_with("/api/status-pages/")
         self.assertEqual(len(result), 1)
 
     @patch.object(mod, "_get_client")
@@ -483,7 +483,7 @@ class TestMaintenanceWindow(unittest.TestCase):
         result = mod.maintenance_window_create(
             "MW", "2026-03-12T02:00:00", "2026-03-12T04:00:00", timezone="UTC",
         )
-        client.post.assert_called_once_with("/api/maintenance", {
+        client.post.assert_called_once_with("/api/maintenance/", {
             "name": "MW",
             "start_time": "2026-03-12T02:00:00",
             "end_time": "2026-03-12T04:00:00",
@@ -521,7 +521,7 @@ class TestMaintenanceWindow(unittest.TestCase):
         client.get.return_value = (200, [{"id": 7}])
         mock_gc.return_value = client
         result = mod.maintenance_window_list()
-        client.get.assert_called_once_with("/api/maintenance")
+        client.get.assert_called_once_with("/api/maintenance/")
         self.assertEqual(len(result), 1)
 
     @patch.object(mod, "_get_client")

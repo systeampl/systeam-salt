@@ -2,6 +2,11 @@
 
 All notable changes to `systeampl/systeam-salt` are documented in this file.
 
+## [0.5.1] - unreleased
+
+### Fixed
+- Create and list calls for checks, notification channels, status pages and maintenance windows use the trailing-slash collection paths (`/api/<name>/`). Without the slash the backend answers 307, which is not followed for POST, so `check_create` and the other create calls failed with `API error 307: Temporary Redirect`.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added
