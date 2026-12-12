@@ -69,6 +69,23 @@ Or via environment variables `SYSTEAM_API_URL` and `SYSTEAM_API_TOKEN`.
 - State `changes` dicts (`old`/`new`) automatically redact sensitive keys (`key`, `token`, `config`, `auth_password`, `auth_bearer_token`, `ftp_password`, `db_password`, `api_scenario_secrets`, `http_headers`, `http_form_login_data`) to `<redacted>`.
 - `notification_channel_present` handles backend-masked (`******`) secret values and server-generated webhook `signing_secret` without causing perpetual drift; pass `force_secret_update: true` to rotate secrets.
 
+## Status Page Check Names
+
+`status_page_present` accepts `check_names` (resolved to IDs within `organization_id`), `check_ids`, or both (merged and deduplicated in order):
+
+```yaml
+public_status:
+  systeam_monitoring.status_page_present:
+    - name: Public Status
+    - slug: public-status
+    - organization_id: 1
+    - check_names:
+        - API Health
+        - Web Frontend
+```
+
+Ambiguous names (matching more than one check) always fail closed; missing names fail closed in normal runs and return `result: None` in `test=True` dry-run mode.
+
 ## Testing
 
 ```bash

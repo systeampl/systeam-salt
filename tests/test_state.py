@@ -395,6 +395,181 @@ class TestStatusPagePresent:
         assert ret["result"] is True
         assert "created" in ret["comment"]
 
+    def test_creates_and_idempotent_with_check_names(self, monkeypatch):
+        captured = {}
+        checks = [
+            {"id": 10, "name": "API Health", "organization_id": 93},
+            {"id": 20, "name": "Web App", "organization_id": 93},
+            {"id": 99, "name": "API Health", "organization_id": 999},
+        ]
+        list_calls = []
+
+        def fake_check_list(**kw):
+            list_calls.append(kw)
+            return checks
+
+        def fake_create(n, s, **kw):
+            captured.update(kw)
+            return {"id": 3, "name": n, "slug": s, **kw}
+
+        salt_fns = {
+            "systeam_monitoring.check_list": fake_check_list,
+            "systeam_monitoring.status_page_list": lambda organization_id=None: [],
+            "systeam_monitoring.status_page_create": fake_create,
+        }
+        monkeypatch.setattr(state_mod, "__salt__", salt_fns, raising=False)
+
+        ret = state_mod.status_page_present(
+            "Public Status",
+            slug="public",
+            check_names=["Web App", "API Health"],
+            organization_id=93,
+        )
+        assert ret["result"] is True
+        assert "created" in ret["comment"]
+        assert captured["check_ids"] == [20, 10]
+        assert list_calls == [{"limit": 500, "offset": 0, "org_id": 93}]
+
+        # Re-run against existing page should report up to date with no changes.
+        salt_fns["systeam_monitoring.status_page_list"] = lambda organization_id=None: [
+            {
+                "id": 3,
+                "name": "Public Status",
+                "slug": "public",
+                "check_ids": [20, 10],
+                "organization_id": 93,
+                "is_public": True,
+                "is_active": True,
+            }
+        ]
+        ret2 = state_mod.status_page_present(
+            "Public Status",
+            slug="public",
+            check_names=["Web App", "API Health"],
+            organization_id=93,
+        )
+        assert ret2["result"] is True
+        assert "up to date" in ret2["comment"]
+        assert ret2["changes"] == {}
+
+    def test_merges_and_deduplicates_check_ids_and_check_names(self, monkeypatch):
+        captured = {}
+        salt_fns = {
+            "systeam_monitoring.check_list": lambda **kw: [
+                {"id": 10, "name": "API Health", "organization_id": 93},
+                {"id": 20, "name": "Web App", "organization_id": 93},
+            ],
+            "systeam_monitoring.status_page_list": lambda organization_id=None: [],
+            "systeam_monitoring.status_page_create": lambda n, s, **kw: captured.update(kw) or {
+                "id": 3, "name": n, "slug": s, **kw
+            },
+        }
+        monkeypatch.setattr(state_mod, "__salt__", salt_fns, raising=False)
+
+        ret = state_mod.status_page_present(
+            "Public Status",
+            slug="public",
+            check_ids=[10, 5, 10],
+            check_names=["API Health", "Web App"],
+            organization_id=93,
+        )
+        assert ret["result"] is True
+        assert captured["check_ids"] == [10, 5, 20]
+
+    def test_paginates_check_list_beyond_500(self, monkeypatch):
+        captured = {}
+        page1 = [{"id": i, "name": f"Check {i}", "organization_id": 93} for i in range(1, 501)]
+        page2 = [{"id": 501, "name": "Target Check", "organization_id": 93}]
+        offsets = []
+
+        def fake_check_list(limit=None, offset=0, org_id=None):
+            offsets.append((limit, offset, org_id))
+            return page1 if offset == 0 else page2
+
+        salt_fns = {
+            "systeam_monitoring.check_list": fake_check_list,
+            "systeam_monitoring.status_page_list": lambda organization_id=None: [],
+            "systeam_monitoring.status_page_create": lambda n, s, **kw: captured.update(kw) or {
+                "id": 4, "name": n, "slug": s, **kw
+            },
+        }
+        monkeypatch.setattr(state_mod, "__salt__", salt_fns, raising=False)
+
+        ret = state_mod.status_page_present(
+            "Public Status",
+            slug="public",
+            check_names=["Target Check"],
+            organization_id=93,
+        )
+        assert ret["result"] is True
+        assert captured["check_ids"] == [501]
+        assert offsets == [(500, 0, 93), (500, 500, 93)]
+
+    def test_missing_check_name_fails_closed_and_test_mode_returns_none(self, monkeypatch):
+        salt_fns = {
+            "systeam_monitoring.check_list": lambda **kw: [
+                {"id": 10, "name": "API Health", "organization_id": 93},
+            ],
+            "systeam_monitoring.status_page_list": lambda organization_id=None: [],
+        }
+        monkeypatch.setattr(state_mod, "__salt__", salt_fns, raising=False)
+
+        ret = state_mod.status_page_present(
+            "Public Status",
+            slug="public",
+            check_names=["API Health", "Missing Check"],
+            organization_id=93,
+        )
+        assert ret["result"] is False
+        assert "Missing Check" in ret["comment"]
+
+        monkeypatch.setattr(state_mod, "__opts__", {"test": True}, raising=False)
+        ret_test = state_mod.status_page_present(
+            "Public Status",
+            slug="public",
+            check_names=["Missing Check"],
+            organization_id=93,
+        )
+        assert ret_test["result"] is None
+        assert "Missing Check" in ret_test["comment"]
+
+    def test_ambiguous_check_name_always_fails_closed(self, monkeypatch):
+        salt_fns = {
+            "systeam_monitoring.check_list": lambda **kw: [
+                {"id": 10, "name": "API Health", "organization_id": 93},
+                {"id": 11, "name": "API Health", "organization_id": 93},
+            ],
+            "systeam_monitoring.status_page_list": lambda organization_id=None: [],
+        }
+        monkeypatch.setattr(state_mod, "__salt__", salt_fns, raising=False)
+
+        for test_mode in (False, True):
+            monkeypatch.setattr(state_mod, "__opts__", {"test": test_mode}, raising=False)
+            ret = state_mod.status_page_present(
+                "Public Status",
+                slug="public",
+                check_names=["API Health"],
+                organization_id=93,
+            )
+            assert ret["result"] is False
+            assert "Ambiguous" in ret["comment"]
+            assert "[10, 11]" in ret["comment"]
+
+    def test_invalid_check_names_or_ids_types_fail_closed(self, monkeypatch):
+        monkeypatch.setattr(state_mod, "__salt__", {}, raising=False)
+
+        ret_str = state_mod.status_page_present("Public Status", slug="public", check_names="API Health")
+        assert ret_str["result"] is False
+        assert "check_names" in ret_str["comment"]
+
+        ret_empty = state_mod.status_page_present("Public Status", slug="public", check_names=[""])
+        assert ret_empty["result"] is False
+        assert "check_names" in ret_empty["comment"]
+
+        ret_bool = state_mod.status_page_present("Public Status", slug="public", check_ids=[True])
+        assert ret_bool["result"] is False
+        assert "check_ids" in ret_bool["comment"]
+
 
 # ---------------------------------------------------------------------------
 # Maintenance Window
